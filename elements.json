@@ -1,0 +1,34 @@
+{
+  "getting_started_btn": {
+    "type": "text",
+    "value": "Getting Started"
+  },
+  "email_input": {
+    "type": "text",
+    "value": "Enter your email FaucetPay"
+  },
+  "login_btn": {
+    "type": "text",
+    "value": "Login"
+  },
+  "rek_izle_btn": {
+    "type": "text",
+    "value": "See an ad and win + 10 spins"
+  },
+  "logout_btn": {
+    "type": "xpath",
+    "value": "//*[@package='com.spincoin.appmobile.top' and @clickable='true' and @bounds='[855,1924][1053,2060]']"
+  },
+  "devam_btn": {
+    "type": "text",
+    "value": "Devam"
+  },
+  "close_btn": {
+    "type": "text",
+    "value": "Close"
+  },
+  "odul_verildi": {
+    "type": "text",
+    "value": "Ödül verildi"
+  }
+}
