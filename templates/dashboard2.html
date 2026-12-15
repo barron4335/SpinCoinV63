@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpinCoin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --sidebar-width: 250px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8fafc;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto !important;
+        }
+        html { overflow-y: auto !important; }
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--primary-gradient);
+            padding: 20px 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+        }
+        .sidebar-brand {
+            padding: 0 20px 30px;
+            color: white;
+            text-align: center;
+        }
+        .sidebar-brand i { font-size: 36px; }
+        .sidebar-brand h4 { margin-top: 8px; font-weight: 700; }
+        .sidebar-brand small { opacity: 0.7; font-size: 12px; }
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .sidebar-menu li {
+            padding: 12px 25px;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+        .sidebar-menu li:hover,
+        .sidebar-menu li.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left-color: white;
+        }
+        .sidebar-menu li i { font-size: 18px; width: 24px; text-align: center; }
+        .sidebar-footer {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            padding: 0 20px;
+        }
+        .sidebar-footer .btn-logout {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .sidebar-footer .btn-logout:hover {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px 30px;
+            min-height: 100vh;
+            overflow: visible !important;
+        }
+
+        /* --- Yenilenmiş Modern Stat Kartları --- */
+        .stat-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+            transition: all 0.25s ease;
+            border: 1px solid #e2e8f0;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            border-color: #cbd5e1;
+        }
+        .stat-card .stat-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+        .stat-card .stat-label {
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-card .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.2;
+            margin-top: 4px;
+        }
+        .stat-card .stat-sub {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-card .stat-icon {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid rgba(0,0,0,0.04);
+            margin-top: 20px;
+        }
+        .chart-container .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .chart-container .chart-header h5 { margin: 0; font-weight: 600; }
+        .chart-container .chart-body { height: 300px; position: relative; }
+        .chart-container canvas { width: 100% !important; height: 100% !important; }
+        
+        .month-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid rgba(0,0,0,0.04);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .month-card .month-header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+        .month-card .month-header:hover { opacity: 0.9; }
+        .month-card .month-header .month-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .month-card .month-header .month-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            flex-wrap: wrap;
+        }
+        .month-card .month-header .month-stats span {
+            background: rgba(255,255,255,0.15);
+            padding: 2px 12px;
+            border-radius: 20px;
+        }
+        .month-card .month-body {
+            padding: 12px 20px 20px;
+            overflow: visible !important;
+        }
+        .day-card {
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .day-card .day-header {
+            padding: 10px 16px;
+            background: #edf2f7;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            transition: background 0.2s;
+            font-weight: 500;
+        }
+        .day-card .day-header:hover { background: #e2e8f0; }
+        .day-card .day-header .day-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+        }
+        .day-card .day-body {
+            padding: 10px 16px 16px;
+            overflow: visible !important;
+        }
+        .slot-card {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+        .slot-header-clickable {
+            padding: 8px 14px;
+            background: #f1f5f9;
+            font-weight: 600;
+            font-size: 14px;
+            color: #1a202c;
+            border-bottom: 1px solid #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        .slot-header-clickable:hover {
+            background: #e2e8f0;
+        }
+        .slot-header-clickable i { margin-right: 6px; }
+
+        .slot-table {
+            width: 100%;
+            font-size: 13px;
+            border-collapse: collapse;
+            margin: 0;
+            min-width: 650px;
+        }
+        .slot-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 6px 10px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .slot-table td {
+            padding: 6px 10px;
+            vertical-align: middle;
+            border-bottom: 1px solid #edf2f7;
+            white-space: nowrap;
+        }
+        .slot-table tr:last-child td { border-bottom: none; }
+        .slot-table .clickable-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .slot-table .clickable-row:hover {
+            background: #f1f5f9;
+        }
+        .status-badge {
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .status-badge.success { background: #c6f6d5; color: #22543d; }
+        .status-badge.error { background: #fed7d7; color: #9b2c2c; }
+        .status-badge.warning { background: #fefcbf; color: #975a16; }
+
+        .toggle-icon {
+            transition: transform 0.3s;
+            display: inline-block;
+        }
+        .toggle-icon.open { transform: rotate(180deg); }
+
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 24px;
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 16px 16px 0 0;
+        }
+        .modal-header .btn-close { filter: brightness(0) invert(1); }
+        .modal-body { padding: 24px; }
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .detail-item:last-child { border-bottom: none; }
+        .detail-item .label { color: #718096; font-weight: 500; }
+        .detail-item .value { font-weight: 600; color: #2d3748; }
+        .detail-item .value.sol-value { color: #667eea; font-size: 18px; }
+        .detail-item .value.balance-value { color: #48bb78; font-size: 18px; }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #2d3748;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        .menu-toggle:hover { background: #f0f2f5; }
+        .spinner-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .spinner-overlay.show { display: flex; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 15px; }
+            .menu-toggle { display: block; }
+            .stat-value { font-size: 20px !important; }
+            .stat-card { padding: 14px 16px; }
+            .stat-card .stat-icon { width: 40px; height: 40px; min-width: 40px; font-size: 18px; }
+            .chart-container .chart-body { height: 220px; }
+            .month-card .month-header { flex-direction: column; align-items: stretch; }
+            .month-card .month-header .month-stats { justify-content: space-between; }
+            .day-card .day-header { flex-direction: column; align-items: stretch; }
+        }
+        @media (max-width: 576px) {
+            .main-content { padding: 10px; }
+            .slot-table { font-size: 11px; }
+            .slot-table th, .slot-table td { padding: 4px 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="spinner-overlay" id="loadingOverlay">
+        <div class="spinner-border text-primary" style="width: 50px; height: 50px;" role="status">
+            <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-coin"></i>
+            <h4>SpinCoin</h4>
+            <small>Dashboard v2.8</small>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active" data-tab="dashboard">
+                <i class="bi bi-grid-1x2-fill"></i> Genel Bakış
+            </li>
+            <li data-tab="logs">
+                <i class="bi bi-list-ul"></i> Loglar
+            </li>
+            <li data-tab="devices">
+                <i class="bi bi-phone"></i> Cihazlar
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <a href="/logout" class="btn-logout">
+                <i class="bi bi-box-arrow-right"></i> Çıkış Yap
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content" id="mainContent">
+        <button class="menu-toggle" id="menuToggle">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <div id="dashboardContent">
+            <!-- Yenilenmiş, Okunaklı 4'lü Stat Grid Yapısı -->
+            <div class="row g-3 mb-4" id="statsRow">
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <span class="stat-label">Toplam Log</span>
+                            <span class="stat-value" id="totalLogs">-</span>
+                            <span class="stat-sub">Kayıt sayısı</span>
+                        </div>
+                        <div class="stat-icon" style="background: #e0e7ff; color: #4338ca;">
+                            <i class="bi bi-file-text"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <span class="stat-label">Başarılı Döngü</span>
+                            <span class="stat-value text-success" id="totalLoopSuccess">-</span>
+                            <span class="stat-sub">Başarılı döngü sayısı</span>
+                        </div>
+                        <div class="stat-icon" style="background: #d1fae5; color: #065f46;">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <span class="stat-label">Başarısız Döngü</span>
+                            <span class="stat-value text-danger" id="totalLoopFailed">-</span>
+                            <span class="stat-sub">Başarısız döngü sayısı</span>
+                        </div>
+                        <div class="stat-icon" style="background: #fecaca; color: #991b1b;">
+                            <i class="bi bi-x-circle"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <span class="stat-label">Son 24 Saat</span>
+                            <span class="stat-value" id="last24h">-</span>
+                            <span class="stat-sub">Son 24 saatteki log</span>
+                        </div>
+                        <div class="stat-icon" style="background: #e0f2fe; color: #0369a1;">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h5><i class="bi bi-graph-up me-2"></i>İstatistik Grafiği</h5>
+                    <div class="d-flex gap-2">
+                        <select id="periodSelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="hourly">Saatlik</option>
+                            <option value="daily" selected>Günlük</option>
+                            <option value="monthly">Aylık</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" id="refreshChart">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="statsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h5><i class="bi bi-list-ul me-2"></i>Loglar (Ay → Gün → Saat Dilimi)</h5>
+                    <div class="d-flex gap-2">
+                        <select id="logLimit" class="form-select form-select-sm" style="width: auto;">
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                            <option value="200">200</option>
+                            <option value="500">500</option>
+                            <option value="10500" selected>10,500 (Tümü)</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" id="refreshLogs">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="logGroupsContainer" class="mt-3"></div>
+            </div>
+        </div>
+
+        <div id="devicesContent" style="display: none;">
+            <div class="table-container bg-white p-3 rounded-3 shadow-sm border">
+                <h5><i class="bi bi-phone me-2"></i>Cihaz Özeti</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Gmail</th>
+                                <th>Toplam Çalışma</th>
+                                <th>Başarılı Döngü</th>
+                                <th>Başarısız Döngü</th>
+                                <th>Ort. Balance</th>
+                                <th>Ort. SOL</th>
+                                <th>Son Çalışma</th>
+                            </tr>
+                        </thead>
+                        <tbody id="devicesBody">
+                            <tr><td colspan="7" class="text-center text-muted py-4">Veri yükleniyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detay Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-info-circle me-2"></i>Log Detayı</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="detailBody">
+                    <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saat Dilimi Detay Modal -->
+    <div class="modal fade" id="slotDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="slotModalTitle">Saat Dilimi Detayı</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="slotModalBody">
+                    <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let statsChart = null;
+        let currentPeriod = 'daily';
+        let cachedGroupedLogs = [];
+
+        // ---------- UTILITY ----------
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            try {
+                const d = new Date(dateStr);
+                const pad = n => String(n).padStart(2,'0');
+                return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            } catch { return dateStr; }
+        }
+
+        function formatShortDate(dateStr) {
+            if (!dateStr) return '-';
+            try {
+                const d = new Date(dateStr);
+                const pad = n => String(n).padStart(2,'0');
+                return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+            } catch { return dateStr; }
+        }
+
+        function getHalfHourSlot(dateStr) {
+            const d = new Date(dateStr);
+            const h = d.getHours();
+            const m = d.getMinutes();
+            const slot = m < 30 ? '00' : '30';
+            return `${String(h).padStart(2,'0')}:${slot}`;
+        }
+
+        function getMonthKey(dateStr) {
+            const d = new Date(dateStr);
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        }
+
+        function getDayKey(dateStr) {
+            return formatShortDate(dateStr);
+        }
+
+        function formatSol(value) {
+            if (value === null || value === undefined || isNaN(value)) return '-';
+            return Number(value).toFixed(8);
+        }
+
+        // ---------- GROUPING & CİHAZ BAZLI ÇEKİM HESABI ----------
+        function groupLogs(logs) {
+            const months = {};
+            let globalWithdrawalCount = 0;
+
+            logs.forEach(log => {
+                if (!log.start_time) return;
+                const mKey = getMonthKey(log.start_time);
+                const dKey = getDayKey(log.start_time);
+                const slot = getHalfHourSlot(log.start_time);
+
+                if (!months[mKey]) months[mKey] = { days: {} };
+                if (!months[mKey].days[dKey]) months[mKey].days[dKey] = { halfHours: {} };
+                if (!months[mKey].days[dKey].halfHours[slot]) {
+                    months[mKey].days[dKey].halfHours[slot] = { slot: slot, logs: [] };
+                }
+                months[mKey].days[dKey].halfHours[slot].logs.push(log);
+            });
+
+            const result = [];
+
+            Object.keys(months).sort().reverse().forEach(mKey => {
+                const monthObj = months[mKey];
+                const mSummary = { 
+                    month: mKey, 
+                    days: [], 
+                    total: 0, 
+                    success: 0, 
+                    failed: 0, 
+                    totalBalance: 0, 
+                    totalSol: 0,
+                    withdrawalCount: 0
+                };
+
+                const monthDevices = {}; 
+
+                Object.keys(monthObj.days).sort().reverse().forEach(dKey => {
+                    const dayObj = monthObj.days[dKey];
+                    const dSummary = { 
+                        day: dKey, 
+                        halfHours: [], 
+                        total: 0, 
+                        success: 0, 
+                        failed: 0, 
+                        totalBalance: 0, 
+                        totalSol: 0,
+                        hasWithdrawal: false,
+                        withdrawalCount: 0
+                    };
+
+                    const dayDevices = {}; 
+                    const sortedSlots = Object.keys(dayObj.halfHours).sort(); 
+                    
+                    sortedSlots.forEach(sKey => {
+                        const slot = dayObj.halfHours[sKey];
+                        const sSummary = { slot: sKey, logs: slot.logs };
+                        let sTotal = 0, sSuccess = 0, sFailed = 0, sBalSum = 0, sSolSum = 0;
+
+                        slot.logs.sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+
+                        slot.logs.forEach(log => {
+                            sTotal++;
+                            const isSuccess = (log.loop_success && log.loop_success > 0) ||
+                                              (log.status === 'COMPLETED' || log.status === 'RUNNING');
+                            if (isSuccess) sSuccess++;
+                            else sFailed++;
+
+                            const bal = parseFloat(log.last_balance);
+                            if (!isNaN(bal) && bal !== null) sBalSum += bal;
+                            const sol = parseFloat(log.sol_amount);
+                            if (!isNaN(sol) && sol !== null) sSolSum += sol;
+
+                            const devId = log.gmail || log.device_id || 'unknown';
+
+                            if (!dayDevices[devId]) {
+                                dayDevices[devId] = {
+                                    lastLog: log,
+                                    currentBalance: !isNaN(bal) ? bal : 0,
+                                    withdrawnBalance: 0,
+                                    currentSol: !isNaN(sol) ? sol : 0,
+                                    withdrawnSol: 0
+                                };
+                            } else {
+                                const dev = dayDevices[devId];
+                                const prevBal = dev.currentBalance;
+                                const prevSol = dev.currentSol;
+
+                                if (!isNaN(bal) && bal < prevBal) {
+                                    dev.withdrawnBalance += prevBal; 
+                                    dev.currentBalance = bal;        
+                                    log.isWithdrawal = true;         
+                                    dSummary.hasWithdrawal = true;
+                                    dSummary.withdrawalCount++;
+                                    mSummary.withdrawalCount++;
+                                    globalWithdrawalCount++;
+                                } else if (!isNaN(bal)) {
+                                    dev.currentBalance = bal;
+                                }
+
+                                if (!isNaN(sol) && sol < prevSol) {
+                                    dev.withdrawnSol += prevSol;
+                                    dev.currentSol = sol;
+                                } else if (!isNaN(sol)) {
+                                    dev.currentSol = sol;
+                                }
+
+                                dev.lastLog = log;
+                            }
+
+                            monthDevices[devId] = dayDevices[devId];
+                        });
+
+                        sSummary.total = sTotal;
+                        sSummary.success = sSuccess;
+                        sSummary.failed = sFailed;
+                        sSummary.totalBalance = sBalSum;
+                        sSummary.totalSol = sSolSum;
+                        sSummary.successRate = sTotal ? (sSuccess / sTotal * 100) : 0;
+
+                        dSummary.halfHours.push(sSummary);
+                        dSummary.total += sTotal;
+                        dSummary.success += sSuccess;
+                        dSummary.failed += sFailed;
+                    });
+
+                    Object.values(dayDevices).forEach(devData => {
+                        dSummary.totalBalance += (devData.withdrawnBalance + devData.currentBalance);
+                        dSummary.totalSol += (devData.withdrawnSol + devData.currentSol);
+                    });
+
+                    dSummary.successRate = dSummary.total ? (dSummary.success / dSummary.total * 100) : 0;
+                    dSummary.halfHours.reverse();
+                    mSummary.days.push(dSummary);
+
+                    mSummary.total += dSummary.total;
+                    mSummary.success += dSummary.success;
+                    mSummary.failed += dSummary.failed;
+                });
+
+                Object.values(monthDevices).forEach(devData => {
+                    mSummary.totalBalance += (devData.withdrawnBalance + devData.currentBalance);
+                    mSummary.totalSol += (devData.withdrawnSol + devData.currentSol);
+                });
+
+                mSummary.successRate = mSummary.total ? (mSummary.success / mSummary.total * 100) : 0;
+                result.push(mSummary);
+            });
+
+            $('#totalWithdrawals').text(globalWithdrawalCount);
+            return result;
+        }
+
+        // ---------- RENDER LOGS ----------
+        function renderGroupedLogs(grouped) {
+            const container = $('#logGroupsContainer');
+            
+            const openStates = {};
+            $('.month-header, .day-header').each(function() {
+                const target = $(this).data('target');
+                openStates[target] = $(this).data('expanded') === true;
+            });
+
+            container.empty();
+
+            if (!grouped || grouped.length === 0) {
+                container.html('<div class="alert alert-info text-center">Henüz veri yok</div>');
+                return;
+            }
+
+            grouped.forEach((month, mi) => {
+                const monthId = `month-${mi}`;
+                const isMonthExpanded = openStates[`#month-body-${mi}`] || false;
+                
+                const monthCard = `
+                    <div class="month-card" id="${monthId}">
+                        <div class="month-header" data-target="#month-body-${mi}" data-expanded="${isMonthExpanded}">
+                            <div class="month-title">
+                                <i class="bi bi-calendar-month"></i> ${month.month}
+                                <span class="badge bg-light text-dark ms-2">${month.total} log</span>
+                            </div>
+                            <div class="month-stats">
+                                <span>✅ ${month.success}</span>
+                                <span>❌ ${month.failed}</span>
+                                <span>Toplam Balance: ${Math.round(month.totalBalance).toLocaleString('tr-TR')}</span>
+                                <span>Toplam SOL: ${formatSol(month.totalSol)}</span>
+                                <span>Başarı: ${month.successRate.toFixed(1)}%</span>
+                                <span class="toggle-icon ${isMonthExpanded ? 'open' : ''}"><i class="bi bi-chevron-down"></i></span>
+                            </div>
+                        </div>
+                        <div class="month-body" id="month-body-${mi}" style="display:${isMonthExpanded ? 'block' : 'none'};"></div>
+                    </div>
+                `;
+                container.append(monthCard);
+
+                const monthBody = $(`#month-body-${mi}`);
+                month.days.forEach((day, di) => {
+                    const dayId = `day-${mi}-${di}`;
+                    const isDayExpanded = openStates[`#day-body-${mi}-${di}`] || false;
+                    const withdrawalBadge = day.hasWithdrawal ? `<span class="badge bg-warning text-dark ms-2" style="font-size:11px;">⚠️ ${day.withdrawalCount} Çekim Yapıldı</span>` : '';
+                    
+                    const dayCard = `
+                        <div class="day-card" id="${dayId}">
+                            <div class="day-header" data-target="#day-body-${mi}-${di}" data-expanded="${isDayExpanded}">
+                                <span><i class="bi bi-calendar-day"></i> ${day.day} <span class="badge bg-secondary">${day.total} log</span>${withdrawalBadge}</span>
+                                <span class="day-stats">
+                                    <span>✅ ${day.success}</span>
+                                    <span>❌ ${day.failed}</span>
+                                    <span>Toplam Bal: ${Math.round(day.totalBalance).toLocaleString('tr-TR')}</span>
+                                    <span>Toplam SOL: ${formatSol(day.totalSol)}</span>
+                                    <span>Başarı: ${day.successRate.toFixed(1)}%</span>
+                                    <span class="toggle-icon ${isDayExpanded ? 'open' : ''}"><i class="bi bi-chevron-down"></i></span>
+                                </span>
+                            </div>
+                            <div class="day-body" id="day-body-${mi}-${di}" style="display:${isDayExpanded ? 'block' : 'none'};"></div>
+                        </div>
+                    `;
+                    monthBody.append(dayCard);
+
+                    const dayBody = $(`#day-body-${mi}-${di}`);
+                    day.halfHours.forEach((slot, si) => {
+                        const sortedLogs = [...slot.logs].sort((a, b) => new Date(b.start_time) - new Date(a.start_time));
+                        const lastLog = sortedLogs[0] || null;
+                        const lastBalance = lastLog && lastLog.last_balance != null ? Number(lastLog.last_balance) : 0;
+                        const lastSol = lastLog && lastLog.sol_amount != null ? Number(lastLog.sol_amount) : 0;
+
+                        let slotCard = `
+                            <div class="slot-card">
+                                <div class="slot-header-clickable" 
+                                     data-slot-mi="${mi}"
+                                     data-slot-di="${di}"
+                                     data-slot-si="${si}"
+                                     data-slot-label="${slot.slot}">
+                                    <i class="bi bi-clock"></i> ${slot.slot}
+                                    <span class="badge bg-secondary">${sortedLogs.length} log</span>
+                                    <span class="ms-2 text-muted" style="font-weight:400;">
+                                        Son Balance: ${Math.round(lastBalance).toLocaleString('tr-TR')} | 
+                                        Son SOL: ${formatSol(lastSol)}
+                                    </span>
+                                    <span class="text-primary ms-auto" style="font-size:12px;"><i class="bi bi-info-circle"></i> Detaylar için tıkla</span>
+                                </div>
+                            </div>
+                        `;
+                        dayBody.append(slotCard);
+                    });
+                });
+            });
+
+            $(document).off('click', '.month-header, .day-header').on('click', '.month-header, .day-header', function(e) {
+                const target = $(this).data('target');
+                const expanded = $(this).data('expanded') === true;
+                $(this).data('expanded', !expanded);
+                $(this).find('.toggle-icon').first().toggleClass('open');
+                $(target).toggle(!expanded);
+            });
+
+            $(document).off('click', '.slot-header-clickable').on('click', '.slot-header-clickable', function(e) {
+                const mi = $(this).data('slot-mi');
+                const di = $(this).data('slot-di');
+                const si = $(this).data('slot-si');
+                const label = $(this).data('slot-label');
+                
+                if (cachedGroupedLogs[mi] && cachedGroupedLogs[mi].days[di] && cachedGroupedLogs[mi].days[di].halfHours[si]) {
+                    const logs = cachedGroupedLogs[mi].days[di].halfHours[si].logs;
+                    showSlotDetailModal(label, logs);
+                }
+            });
+
+            $(document).off('click', '.clickable-row').on('click', '.clickable-row', function(e) {
+                e.stopPropagation();
+                const id = $(this).data('id');
+                if (id) showLogDetail(id);
+            });
+        }
+
+        function showSlotDetailModal(label, logs) {
+            const modal = new bootstrap.Modal(document.getElementById('slotDetailModal'));
+            const title = document.getElementById('slotModalTitle');
+            const body = document.getElementById('slotModalBody');
+            title.textContent = `⏰ ${label} - Log Detayları (${logs.length} adet)`;
+
+            let html = `<div class="table-responsive"><table class="table table-striped table-sm slot-table">
+                <thead><tr>
+                    <th>#</th><th>Gmail</th><th>Başlangıç</th><th>Süre</th><th>Balance</th><th>SOL</th><th>Durum</th>
+                </tr></thead><tbody>`;
+            
+            const sortedLogs = [...logs].sort((a, b) => new Date(b.start_time) - new Date(a.start_time));
+            sortedLogs.forEach(log => {
+                let statusClass = (log.status === 'COMPLETED' || log.status === 'RUNNING') ? 'success' :
+                                   (log.status === 'ERROR' || log.status === 'CONNECTION_LOST') ? 'error' : 'warning';
+                
+                let statusText = log.status || 'Bilinmiyor';
+                if (log.isWithdrawal) {
+                    statusText += ' (💸 Çekim Yapıldı)';
+                    statusClass = 'warning';
+                }
+
+                const bal = log.last_balance != null ? Number(log.last_balance).toLocaleString('tr-TR') : '-';
+                const sol = log.sol_amount != null ? formatSol(log.sol_amount) : '-';
+                const start = formatDate(log.start_time);
+                html += `<tr class="clickable-row" data-id="${log.id}" data-bs-dismiss="modal">
+                    <td>${log.id}</td>
+                    <td>${log.gmail || '-'}</td>
+                    <td>${start}</td>
+                    <td>${log.duration || '-'}</td>
+                    <td><strong>${bal}</strong></td>
+                    <td>${sol}</td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                </tr>`;
+            });
+            html += `</tbody></table></div>`;
+            body.innerHTML = html;
+            modal.show();
+        }
+
+        // ---------- LOAD LOGS ----------
+        function loadLogs() {
+            const limit = $('#logLimit').val() || 10500;
+            $.ajax({
+                url: `/api/logs?limit=${limit}`,
+                method: 'GET',
+                success: function(data) {
+                    cachedGroupedLogs = groupLogs(data);
+                    renderGroupedLogs(cachedGroupedLogs);
+                },
+                error: function() {
+                    $('#logGroupsContainer').html('<div class="alert alert-danger">Loglar yüklenemedi</div>');
+                }
+            });
+        }
+
+        // ---------- LOG DETAIL ----------
+        function showLogDetail(id) {
+            const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+            const body = $('#detailBody');
+            body.html('<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>');
+            modal.show();
+
+            $.ajax({
+                url: `/api/log/${id}`,
+                method: 'GET',
+                success: function(data) {
+                    if (data.error) {
+                        body.html(`<div class="alert alert-danger">${data.error}</div>`);
+                        return;
+                    }
+                    const bal = data.last_balance != null ? Number(data.last_balance).toLocaleString('tr-TR') : '-';
+                    const sol = data.sol_amount != null ? formatSol(data.sol_amount) : '-';
+                    const solVal = data.sol_value != null ? formatSol(data.sol_value) : '-';
+                    body.html(`
+                        <div class="detail-item"><span class="label">Gmail</span><span class="value">${data.gmail || '-'}</span></div>
+                        <div class="detail-item"><span class="label">Authorization</span><span class="value" style="font-size:12px;word-break:break-all;">${data.authorization ? data.authorization.substring(0,30)+'...' : '-'}</span></div>
+                        <div class="detail-item"><span class="label">Başlangıç</span><span class="value">${data.start_time || '-'}</span></div>
+                        <div class="detail-item"><span class="label">Bitiş</span><span class="value">${data.end_time || '-'}</span></div>
+                        <div class="detail-item"><span class="label">Süre</span><span class="value">${data.duration || '-'}</span></div>
+                        <div class="detail-item"><span class="label">Balance</span><span class="value balance-value">${bal}</span></div>
+                        <div class="detail-item"><span class="label">SOL (1000 puan)</span><span class="value">${solVal}</span></div>
+                        <div class="detail-item"><span class="label">Kazanılan SOL</span><span class="value sol-value">${sol}</span></div>
+                        <div class="detail-item"><span class="label">Döngü Başarılı</span><span class="value text-success">${data.loop_success || 0}</span></div>
+                        <div class="detail-item"><span class="label">Döngü Başarısız</span><span class="value text-danger">${data.loop_failed || 0}</span></div>
+                        <div class="detail-item"><span class="label">Durum</span><span class="value">${data.status || '-'}</span></div>
+                        ${data.error_message ? `<div class="detail-item"><span class="label">Hata</span><span class="value text-danger">${data.error_message}</span></div>` : ''}
+                        <div class="detail-item"><span class="label">Cihaz ID</span><span class="value" style="font-size:12px;">${data.device_id || '-'}</span></div>
+                    `);
+                },
+                error: function() {
+                    body.html('<div class="alert alert-danger">Detay yüklenirken hata oluştu!</div>');
+                }
+            });
+        }
+
+        // ---------- DASHBOARD SUMMARY ----------
+        function loadDashboardSummary() {
+            $.ajax({
+                url: '/api/dashboard-summary',
+                method: 'GET',
+                success: function(data) {
+                    $('#totalLogs').text(data.total_logs || 0);
+                    $('#totalLoopSuccess').text(data.total_loop_success || 0);
+                    $('#totalLoopFailed').text(data.total_loop_failed || 0);
+                    $('#last24h').text(data.last_24h || 0);
+                }
+            });
+        }
+
+        // ---------- CHART ----------
+        function loadChart(period) {
+            currentPeriod = period;
+            $.ajax({
+                url: `/api/stats?period=${period}`,
+                method: 'GET',
+                success: function(data) {
+                    if (cachedGroupedLogs && cachedGroupedLogs.length > 0) {
+                        if (period === 'daily') {
+                            const dailyCalculated = [];
+                            cachedGroupedLogs.forEach(m => {
+                                m.days.forEach(d => {
+                                    dailyCalculated.push({
+                                        period: d.day,
+                                        balance: d.totalBalance,
+                                        sol: d.totalSol
+                                    });
+                                });
+                            });
+                            renderChart(dailyCalculated, period);
+                            return;
+                        } else if (period === 'monthly') {
+                            const monthlyCalculated = cachedGroupedLogs.map(m => ({
+                                period: m.month,
+                                balance: m.totalBalance,
+                                sol: m.totalSol
+                            }));
+                            renderChart(monthlyCalculated, period);
+                            return;
+                        }
+                    }
+                    renderChart(data, period);
+                },
+                error: function() {}
+            });
+        }
+
+        function renderChart(data, period) {
+            const ctx = document.getElementById('statsChart').getContext('2d');
+            const labels = data.map(item => {
+                if (period === 'hourly') return item.period ? item.period.substring(11,16) : '-';
+                else return item.period || '-';
+            }).reverse();
+
+            const balanceData = data.map(item => Math.round(item.balance || 0)).reverse();
+            const solData = data.map(item => parseFloat((item.sol || 0).toFixed(8))).reverse();
+
+            if (statsChart) statsChart.destroy();
+
+            const isHourly = period === 'hourly';
+            const balanceLabel = isHourly ? 'Son Balance' : 'Toplam Kumulatif Balance';
+            const solLabel = isHourly ? 'Son SOL' : 'Toplam Kumulatif SOL';
+
+            statsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: balanceLabel,
+                            data: balanceData,
+                            backgroundColor: 'rgba(102, 126, 234, 0.6)',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 2,
+                            yAxisID: 'y',
+                            borderRadius: 4
+                        },
+                        {
+                            label: solLabel,
+                            data: solData,
+                            type: 'line',
+                            backgroundColor: 'rgba(237, 137, 54, 0.2)',
+                            borderColor: 'rgba(237, 137, 54, 1)',
+                            borderWidth: 3,
+                            pointBackgroundColor: 'rgba(237, 137, 54, 1)',
+                            pointRadius: 4,
+                            fill: true,
+                            tension: 0.3,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, padding: 20 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    let value = context.raw;
+                                    if (context.datasetIndex === 0) return label + ': ' + value.toLocaleString('tr-TR');
+                                    else return label + ': ' + value.toFixed(8);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            position: 'left',
+                            title: { display: true, text: 'Balance' },
+                            ticks: { callback: v => v.toLocaleString('tr-TR') }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            title: { display: true, text: 'SOL' },
+                            grid: { drawOnChartArea: false },
+                            ticks: { callback: v => v.toFixed(8) }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ---------- DEVICES ----------
+        function loadDevices() {
+            $.ajax({
+                url: '/api/devices',
+                method: 'GET',
+                success: function(data) {
+                    const tbody = $('#devicesBody');
+                    tbody.empty();
+                    if (!data || data.length === 0) {
+                        tbody.html('<tr><td colspan="7" class="text-center text-muted py-4">Henüz cihaz verisi yok</td></tr>');
+                    } else {
+                        data.forEach(d => {
+                            const avgBal = d.avg_balance ? Math.round(d.avg_balance).toLocaleString('tr-TR') : '-';
+                            const avgSol = d.avg_sol ? formatSol(d.avg_sol) : '-';
+                            const lastRun = d.last_run ? formatDate(d.last_run) : '-';
+                            tbody.append(`
+                                <tr>
+                                    <td><strong>${d.gmail || '-'}</strong></td>
+                                    <td>${d.total_runs || 0}</td>
+                                    <td class="text-success">${d.total_success || 0}</td>
+                                    <td class="text-danger">${d.total_failed || 0}</td>
+                                    <td>${avgBal}</td>
+                                    <td>${avgSol}</td>
+                                    <td>${lastRun}</td>
+                                </tr>
+                            `);
+                        });
+                    }
+                },
+                error: function() {}
+            });
+        }
+
+        function showLoading(show) {
+            $('#loadingOverlay').toggleClass('show', show);
+        }
+
+        // ---------- EVENT BINDINGS ----------
+        $('#menuToggle').on('click', () => $('#sidebar').toggleClass('open'));
+
+        $('.sidebar-menu li').on('click', function() {
+            const tab = $(this).data('tab');
+            $('.sidebar-menu li').removeClass('active');
+            $(this).addClass('active');
+            $('#dashboardContent').toggle(tab === 'dashboard' || tab === 'logs');
+            $('#devicesContent').toggle(tab === 'devices');
+            if (tab === 'dashboard' || tab === 'logs') {
+                loadDashboardSummary();
+                loadLogs();
+                loadChart(currentPeriod);
+            } else if (tab === 'devices') {
+                loadDevices();
+            }
+            if ($(window).width() <= 768) $('#sidebar').removeClass('open');
+        });
+
+        $('#periodSelect').on('change', function() { loadChart($(this).val()); });
+        $('#refreshChart').on('click', function() { loadChart($('#periodSelect').val()); });
+        $('#refreshLogs').on('click', loadLogs);
+        $('#logLimit').on('change', loadLogs);
+
+        // ---------- INIT ----------
+        $(document).ready(function() {
+            showLoading(true);
+            
+            loadDashboardSummary();
+            loadLogs();
+            loadChart('daily');
+
+            setTimeout(() => showLoading(false), 500);
+
+            setInterval(function() {
+                if ($('.sidebar-menu li.active').data('tab') === 'devices') {
+                    loadDevices();
+                } else {
+                    loadDashboardSummary();
+                    loadLogs();
+                    loadChart(currentPeriod);
+                }
+            }, 30000);
+        });
+    </script>
+</body>
+</html>
